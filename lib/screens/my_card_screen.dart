@@ -617,7 +617,7 @@ class _MyCardScreenState extends State<MyCardScreen> {
                   }
                   if (!mounted) return;
                   showDialog(
-                    context: context,
+                    context: this.context,
                     builder: (context) => Dialog(
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24)),

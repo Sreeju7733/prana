@@ -42,7 +42,7 @@ class AppDatabase extends _$AppDatabase {
 
 /// Open the database connection with SQLCipher encryption
 LazyDatabase _openConnection() {
-  return LazyDatabase(() async {ad
+  return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, _databaseName));
 

@@ -53,7 +53,7 @@ class ApiService {
 
   Future<Map<String, dynamic>> resendOtp(String phoneNumber) async {
     final response = await http.post(
-      Uri.parse('$baseUrl/api/auth/resend-otp'),z
+      Uri.parse('$baseUrl/api/auth/resend-otp'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'phone': phoneNumber}),
     );
