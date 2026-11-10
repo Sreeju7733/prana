@@ -2861,11 +2861,15 @@ class _HealthHubScreenState extends State<HealthHubScreen>
     final critical = _allergies
         .where((a) =>
             a['is_critical'] == true ||
-            (a['severity'] ?? '').toString().toLowerCase() == 'severe')
+            a['isCritical'] == true ||
+            (a['severity'] ?? '').toString().toLowerCase() == 'severe' ||
+            (a['severity'] ?? '').toString().toLowerCase() == 'life_threatening')
         .toList();
     final nonCritical = _allergies
         .where((a) => !(a['is_critical'] == true ||
-            (a['severity'] ?? '').toString().toLowerCase() == 'severe'))
+            a['isCritical'] == true ||
+            (a['severity'] ?? '').toString().toLowerCase() == 'severe' ||
+            (a['severity'] ?? '').toString().toLowerCase() == 'life_threatening'))
         .toList();
 
     return ListView(
