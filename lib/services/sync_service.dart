@@ -308,9 +308,9 @@ class SyncService extends ChangeNotifier {
 
       int pulledCount = 0;
       for (final item in serverItems) {
-        final serverUuid = item['client_uuid'] as String?;
+        final serverUuid = (item['client_uuid'] ?? item['id'] ?? item['uuid'])?.toString();
         final serverUpdatedAt = item['updated_at'] as String?;
-        if (serverUuid == null) continue;
+        if (serverUuid == null || serverUuid.isEmpty) continue;
 
         final existing = localMap[serverUuid];
         if (existing == null) {
@@ -352,9 +352,9 @@ class SyncService extends ChangeNotifier {
 
       int pulledCount = 0;
       for (final item in serverItems) {
-        final serverUuid = item['client_uuid'] as String?;
+        final serverUuid = (item['client_uuid'] ?? item['id'] ?? item['uuid'])?.toString();
         final serverUpdatedAt = item['updated_at'] as String?;
-        if (serverUuid == null) continue;
+        if (serverUuid == null || serverUuid.isEmpty) continue;
 
         final existing = localMap[serverUuid];
         if (existing == null) {
@@ -393,9 +393,9 @@ class SyncService extends ChangeNotifier {
 
       int pulledCount = 0;
       for (final item in serverItems) {
-        final serverUuid = item['client_uuid'] as String?;
+        final serverUuid = (item['client_uuid'] ?? item['id'] ?? item['uuid'])?.toString();
         final serverUpdatedAt = item['updated_at'] as String?;
-        if (serverUuid == null) continue;
+        if (serverUuid == null || serverUuid.isEmpty) continue;
 
         final existing = localMap[serverUuid];
         if (existing == null) {
@@ -434,9 +434,9 @@ class SyncService extends ChangeNotifier {
 
       int pulledCount = 0;
       for (final item in serverItems) {
-        final serverUuid = item['client_uuid'] as String?;
+        final serverUuid = (item['client_uuid'] ?? item['id'] ?? item['uuid'])?.toString();
         final serverUpdatedAt = item['created_at'] as String?;
-        if (serverUuid == null) continue;
+        if (serverUuid == null || serverUuid.isEmpty) continue;
 
         final existing = localMap[serverUuid];
         if (existing == null) {
@@ -486,32 +486,34 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<void> _insertAllergyFromServer(Map<String, dynamic> item, String uuid) async {
+    final rawReaction = item['reaction_description'] ?? item['reaction'];
     final companion = AllergiesCompanion.insert(
       uuid: uuid,
       profileUuid: _getProfileUuid(),
-      allergen: item['allergen'] ?? '',
+      allergen: item['allergen'] ?? item['name'] ?? '',
       severity: item['severity'] ?? '',
-      reaction: Value(item['reaction_description']),
-      isCritical: Value(item['is_critical'] ?? false),
+      reaction: Value(rawReaction?.toString()),
+      isCritical: Value(item['is_critical'] == true || item['isCritical'] == true),
       diagnosedAt: Value(item['date_diagnosed'] != null
           ? DateTime.tryParse(item['date_diagnosed'])
-          : null),
-      createdAt: Value(_parseIsoDateTime(item['created_at']) ?? DateTime.now()),
-      updatedAt: Value(_parseIsoDateTime(item['updated_at']) ?? DateTime.now()),
+          : (item['diagnosedAt'] != null ? DateTime.tryParse(item['diagnosedAt']) : null)),
+      createdAt: Value(_parseIsoDateTime(item['created_at'] ?? item['createdAt']) ?? DateTime.now()),
+      updatedAt: Value(_parseIsoDateTime(item['updated_at'] ?? item['updatedAt']) ?? DateTime.now()),
       syncStatus: const Value('synced'),
     );
     await db.saveAllergy(companion);
   }
 
   Future<void> _updateAllergyFromServer(Map<String, dynamic> item, String uuid) async {
+    final rawReaction = item['reaction_description'] ?? item['reaction'];
     await (database.update(database.allergies)
           ..where((t) => t.uuid.equals(uuid)))
         .write(AllergiesCompanion(
-      allergen: Value(item['allergen']),
+      allergen: Value(item['allergen'] ?? item['name']),
       severity: Value(item['severity']),
-      reaction: Value(item['reaction_description']),
-      isCritical: Value(item['is_critical'] ?? false),
-      updatedAt: Value(_parseIsoDateTime(item['updated_at']) ?? DateTime.now()),
+      reaction: Value(rawReaction?.toString()),
+      isCritical: Value(item['is_critical'] == true || item['isCritical'] == true),
+      updatedAt: Value(_parseIsoDateTime(item['updated_at'] ?? item['updatedAt']) ?? DateTime.now()),
       syncStatus: const Value('synced'),
     ));
   }

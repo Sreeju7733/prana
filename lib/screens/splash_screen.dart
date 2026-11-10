@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../main_navigation_screen.dart';
 import '../services/storage_service.dart';
+import '../main.dart' show syncService;
 import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -25,6 +26,9 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (token != null && token.isNotEmpty) {
+      // Trigger background sync to refresh clinical records
+      syncService.syncNow().catchError((_) {});
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const MainNavigationScreen()),

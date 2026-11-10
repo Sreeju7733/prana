@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../main_navigation_screen.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
+import '../main.dart' show syncService;
 import 'profile_screen.dart';
 
 class OtpScreen extends StatefulWidget {
@@ -120,6 +121,10 @@ class _OtpScreenState extends State<OtpScreen> {
     try {
       final response = await _apiService.verifyOtp(widget.phoneNumber, code);
       await _storageService.saveToken(response['token']);
+      HealthCacheManager.invalidate();
+
+      // Immediately pull fresh clinical history from server into local DB
+      syncService.syncNow().catchError((_) {});
 
       final userObj = response['user'];
       final String? name = userObj != null ? userObj['full_name']?.toString().trim() : null;
