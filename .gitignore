@@ -87,3 +87,5 @@ ios/.symlinks/
 
 # Local machine config
 /local.properties
+# Widget Preview related
+.widget_preview/
