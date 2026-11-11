@@ -1267,25 +1267,20 @@ class _MyCardScreenState extends State<MyCardScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Flexible(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.health_and_safety,
-                                    color: theme.primaryColor, size: 28),
-                                const SizedBox(width: 8),
-                                const Flexible(
-                                  child: Text(
-                                    'PRANA CARD',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 2),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.health_and_safety,
+                                  color: theme.primaryColor, size: 28),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'PRANA CARD',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 2),
+                              ),
+                            ],
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -1358,6 +1353,17 @@ class _MyCardScreenState extends State<MyCardScreen> {
                                           version: QrVersions.auto,
                                           size: 200.0,
                                           backgroundColor: Colors.white,
+                                          errorStateBuilder: (cxt, err) {
+                                            return const SizedBox(
+                                              width: 200,
+                                              height: 200,
+                                              child: Center(
+                                                child: Icon(Icons.qr_code_2,
+                                                    size: 100,
+                                                    color: Color(0xFF0F172A)),
+                                              ),
+                                            );
+                                          },
                                         ),
                                       ),
                                       const SizedBox(height: 12),
@@ -1454,6 +1460,16 @@ class _MyCardScreenState extends State<MyCardScreen> {
                               version: QrVersions.auto,
                               size: 140.0,
                               backgroundColor: Colors.white,
+                              errorStateBuilder: (cxt, err) {
+                                return const SizedBox(
+                                  width: 140,
+                                  height: 140,
+                                  child: Center(
+                                    child: Icon(Icons.qr_code_2,
+                                        size: 80, color: Color(0xFF0F172A)),
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ),
