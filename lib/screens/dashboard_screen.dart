@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../services/api_service.dart';
 import '../services/sync_service.dart';
 import '../main.dart' show database, dbService;
@@ -215,15 +216,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
             .getAllergies(forceRefresh: force)
             .catchError((_) => <dynamic>[]),
         _apiService.getConditions().catchError((_) => <dynamic>[]),
+        _apiService.getScanHistory().catchError((_) => <dynamic>[]),
       ]);
 
       final dashRes = results[0] as Map<String, dynamic>;
       final medsList = results[1] as List<dynamic>;
       final allergiesList = results[2] as List<dynamic>;
       final conditionsList = results[3] as List<dynamic>;
+      final scanHistoryList = results[4] as List<dynamic>;
 
       final Map<String, dynamic> merged = Map<String, dynamic>.from(
           dashRes.isNotEmpty ? dashRes : _getFallbackDashboardData());
+
+      merged['recent_scans'] = scanHistoryList;
 
       merged['health_summary'] =
           Map<String, dynamic>.from(merged['health_summary'] ?? {});
@@ -306,10 +311,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _copyPranaId() {
-    final String pranaId = (_dashboardData?['profile']?['prana_id'] ??
-            'PRAN-2973CAC1')
-        .toString()
-        .toUpperCase();
+    final String pranaId =
+        (_dashboardData?['profile']?['prana_id'] ?? 'PRAN-2973CAC1')
+            .toString()
+            .toUpperCase();
     Clipboard.setData(ClipboardData(text: pranaId));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -389,7 +394,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 final String name =
                     (profile?['full_name'] ?? 'User').toString().toUpperCase();
                 final String bloodGroup = profile?['blood_group'] ?? 'B+';
-                final String pranaId = (profile?['prana_id'] ?? 'PRAN-2973CAC1').toString().toUpperCase();
+                final String pranaId = (profile?['prana_id'] ?? 'PRAN-2973CAC1')
+                    .toString()
+                    .toUpperCase();
                 final String rawDob = (profile?['date_of_birth'] ??
                         profile?['dob'] ??
                         profile?['dateOfBirth'] ??
@@ -486,42 +493,75 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             Navigator.push(
                                               context,
                                               MaterialPageRoute(
-                                                builder: (context) => ProfileScreen(isEditMode: true, initialProfileData: profile != null ? Map<String, dynamic>.from(profile) : null),
+                                                builder: (context) => ProfileScreen(
+                                                    isEditMode: true,
+                                                    initialProfileData:
+                                                        profile != null
+                                                            ? Map<String,
+                                                                    dynamic>.from(
+                                                                profile)
+                                                            : null),
                                               ),
-                                            ).then((_) => _fetchDashboardData(force: true));
+                                            ).then((_) => _fetchDashboardData(
+                                                force: true));
                                           },
                                           child: ClipOval(
                                             child: Container(
                                               width: 56,
                                               height: 56,
                                               color: const Color(0xFF0D9488),
-                                              child: (profile?['avatar_url'] != null && profile!['avatar_url'].toString().trim().isNotEmpty)
-                                                  ? (profile['avatar_url'].toString().startsWith('data:image')
+                                              child: (profile?['avatar_url'] !=
+                                                          null &&
+                                                      profile!['avatar_url']
+                                                          .toString()
+                                                          .trim()
+                                                          .isNotEmpty)
+                                                  ? (profile['avatar_url']
+                                                          .toString()
+                                                          .startsWith(
+                                                              'data:image')
                                                       ? Image.memory(
-                                                          base64Decode(profile['avatar_url'].toString().split(',').last),
+                                                          base64Decode(profile[
+                                                                  'avatar_url']
+                                                              .toString()
+                                                              .split(',')
+                                                              .last),
                                                           fit: BoxFit.cover,
                                                           width: 56,
                                                           height: 56,
                                                         )
                                                       : Image.network(
-                                                          profile['avatar_url'].toString(),
+                                                          profile['avatar_url']
+                                                              .toString(),
                                                           fit: BoxFit.cover,
                                                           width: 56,
                                                           height: 56,
-                                                          errorBuilder: (_, __, ___) => Center(
-                                                            child: Text(bloodGroup,
+                                                          errorBuilder:
+                                                              (_, __, ___) =>
+                                                                  Center(
+                                                            child: Text(
+                                                                bloodGroup,
                                                                 style: const TextStyle(
-                                                                    color: Colors.white,
-                                                                    fontWeight: FontWeight.bold,
-                                                                    fontSize: 20)),
+                                                                    color: Colors
+                                                                        .white,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .bold,
+                                                                    fontSize:
+                                                                        20)),
                                                           ),
                                                         ))
                                                   : Center(
                                                       child: Text(bloodGroup,
-                                                          style: const TextStyle(
-                                                              color: Colors.white,
-                                                              fontWeight: FontWeight.bold,
-                                                              fontSize: 20)),
+                                                          style:
+                                                              const TextStyle(
+                                                                  color: Colors
+                                                                      .white,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                  fontSize:
+                                                                      20)),
                                                     ),
                                             ),
                                           ),
@@ -977,10 +1017,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                                 c['name'] ?? 'Primary Contact';
                                             final cRel =
                                                 c['relationship'] ?? 'Family';
-                                            final cPhone = ApiService.cleanPhoneNumber(
-                                                c['phone_number'] ??
-                                                    c['phone'] ??
-                                                    '');
+                                            final cPhone =
+                                                ApiService.cleanPhoneNumber(
+                                                    c['phone_number'] ??
+                                                        c['phone'] ??
+                                                        '');
                                             return Padding(
                                               padding: const EdgeInsets.only(
                                                   bottom: 4),
@@ -1264,7 +1305,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final profile = _dashboardData?['profile'];
     final healthSummary = _dashboardData?['health_summary'];
 
-    final String pranaId = (profile?['prana_id'] ?? 'PRAN-2973CAC1').toString().toUpperCase();
+    final String pranaId =
+        (profile?['prana_id'] ?? 'PRAN-2973CAC1').toString().toUpperCase();
     final String bloodGroup = profile?['blood_group'] ?? 'B+';
     final criticalAllergy = healthSummary?['critical_allergy'];
     final String topAllergy = criticalAllergy != null
@@ -1292,624 +1334,155 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics()),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 20.0, vertical: 14.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                // 1. Header (2 lines max: Active status + Hello + Monospace PRANA ID + Trust Signal)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                  color: Color(0xFF0D9488),
-                                  shape: BoxShape.circle),
-                            ),
-                            const SizedBox(width: 6),
-                            const Text(
-                              'Active',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0D9488)),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Hello, ${_getUserFirstName()}',
-                          style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
-                              letterSpacing: -0.5),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Profile verified & active',
-                          style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF94A3B8)),
-                        ),
-                      ],
-                    ),
-                    GestureDetector(
-                      onTap: _copyPranaId,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              pranaId,
-                              style: const TextStyle(
-                                fontFamily: 'monospace',
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                color: Color(0xFF0F172A),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.copy_rounded,
-                                size: 14, color: Color(0xFF64748B)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // 3. Emergency Health Overview Card (Dynamic Badges)
-                GestureDetector(
-                  onTap: _showEmergencyPreviewModal,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      boxShadow: const [
-                        BoxShadow(
-                            color: Color(0x04000000),
-                            blurRadius: 10,
-                            offset: Offset(0, 2)),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Emergency Profile Summary',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: Color(0xFF0F172A))),
-                            Text('View QR →',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0D9488))),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        _buildEmergencySummaryCard(_dashboardData, bloodGroup,
-                            topAllergy, medsCount, conditionsCount),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // 4. Dynamic Hint Card (Only rendered when profile incomplete)
-                _buildDynamicHintCard(medsCount, conditionsCount),
-
-                // 6. Adaptive Quick Actions (Horizontally Scrollable with peek hint)
-                Text(
-                  'QUICK ACTIONS',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.only(right: 8.0),
-                  child: Row(
-                    children: [
-                      _buildQuickActionButton(
-                        icon: Icons.warning_amber_rounded,
-                        label: (healthSummary?['allergies_count'] ?? 0) > 0 ||
-                                profile?['no_known_allergies'] == true
-                            ? 'Manage Allergies'
-                            : 'Add Allergy',
-                        onTap: () {
-                          if (widget.onNavigateTab != null) {
-                            widget.onNavigateTab!(1,
-                                subTabIndex: 1, openAddModal: false);
-                          }
-                        },
-                      ),
-                      _buildQuickActionButton(
-                        icon: Icons.medication_outlined,
-                        label: medsCount > 0 ? 'Manage Meds' : 'Add Med',
-                        onTap: () {
-                          if (widget.onNavigateTab != null) {
-                            widget.onNavigateTab!(1,
-                                subTabIndex: 0, openAddModal: false);
-                          }
-                        },
-                      ),
-                      _buildQuickActionButton(
-                        icon: Icons.favorite_outline,
-                        label: 'Log Vitals',
-                        onTap: () {
-                          if (widget.onNavigateTab != null) {
-                            widget.onNavigateTab!(1,
-                                subTabIndex: 3, openAddModal: false);
-                          }
-                        },
-                      ),
-                      _buildQuickActionButton(
-                        icon: Icons.assignment_outlined,
-                        label: conditionsCount > 0
-                            ? 'Manage Conditions'
-                            : 'Add Condition',
-                        onTap: () {
-                          if (widget.onNavigateTab != null) {
-                            widget.onNavigateTab!(1,
-                                subTabIndex: 2, openAddModal: false);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ), // 6. Emergency Contacts Management Section (Add, Edit, Delete - Max 3)
-                FutureBuilder<List<dynamic>>(
-                  future: _contactsFuture ??=
-                      _apiService.getEmergencyContacts(),
-                  builder: (context, snapshot) {
-                    final contacts = snapshot.data ?? [];
-                    final bool limitReached = contacts.length >= 3;
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  'EMERGENCY CONTACTS',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.2,
-                                    color: Colors.grey.shade600,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: limitReached
-                                        ? const Color(0xFFFEF2F2)
-                                        : const Color(0xFFF1F5F9),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                        color: limitReached
-                                            ? const Color(0xFFFCA5A5)
-                                            : const Color(0xFFCBD5E1)),
-                                  ),
-                                  child: Text(
-                                    '${contacts.length}/3',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: limitReached
-                                          ? const Color(0xFFDC2626)
-                                          : const Color(0xFF475569),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            TextButton.icon(
-                              onPressed: () {
-                                if (limitReached) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                          'Maximum limit of 3 emergency contacts reached.'),
-                                      backgroundColor: Color(0xFFDC2626),
-                                    ),
-                                  );
-                                  return;
-                                }
-                                _showAddOrEditContactModal(context,
-                                    currentCount: contacts.length);
-                              },
-                              icon: Icon(Icons.add,
-                                  size: 16,
-                                  color: limitReached
-                                      ? Colors.grey
-                                      : const Color(0xFF0D9488)),
-                              label: Text(
-                                'Add Contact',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: limitReached
-                                      ? Colors.grey
-                                      : const Color(0xFF0D9488),
-                                ),
-                              ),
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        if (snapshot.connectionState ==
-                                ConnectionState.waiting &&
-                            contacts.isEmpty)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border:
-                                  Border.all(color: const Color(0xFFE2E8F0)),
-                            ),
-                            child: const Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Color(0xFF0D9488)),
-                              ),
-                            ),
-                          )
-                        else if (contacts.isEmpty)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border:
-                                  Border.all(color: const Color(0xFFE2E8F0)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.contact_phone_outlined,
-                                    color: Color(0xFF94A3B8), size: 24),
-                                const SizedBox(width: 12),
-                                const Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'No emergency contacts added',
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                            color: Color(0xFF334155)),
-                                      ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        'Add up to 3 trusted contacts to notify automatically in emergencies.',
-                                        style: TextStyle(
-                                            fontSize: 11,
-                                            color: Color(0xFF64748B)),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: () => _showAddOrEditContactModal(
-                                      context,
-                                      currentCount: contacts.length),
-                                  child: const Text('Add',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0D9488))),
-                                ),
-                              ],
-                            ),
-                          )
-                        else
+                      // 1. Header (2 lines max: Active status + Hello + Monospace PRANA ID + Trust Signal)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
                           Column(
-                            children: contacts.map((c) {
-                              final String name =
-                                  c['name'] ?? 'Emergency Contact';
-                              final String rel = c['relationship'] ?? 'Family';
-                              final String phone = ApiService.cleanPhoneNumber(
-                                  c['phone'] ?? c['phone_number'] ?? '');
-                              final String contactId =
-                                  c['id']?.toString() ?? '';
-
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                      color: const Color(0xFFE2E8F0)),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(10),
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFCCFBF1),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(Icons.person,
-                                          color: Color(0xFF0D9488), size: 20),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            name,
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 14,
-                                                color: Color(0xFF0F172A)),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            phone.isNotEmpty
-                                                ? '$rel • $phone'
-                                                : rel,
-                                            style: const TextStyle(
-                                                fontSize: 12,
-                                                color: Color(0xFF64748B)),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.edit_outlined,
-                                          color: Color(0xFF0D9488), size: 20),
-                                      onPressed: () =>
-                                          _showAddOrEditContactModal(context,
-                                              contact: c,
-                                              currentCount: contacts.length),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(
-                                          Icons.delete_outline_rounded,
-                                          color: Color(0xFFEF4444),
-                                          size: 20),
-                                      onPressed: () {
-                                        if (contactId.isNotEmpty) {
-                                          _confirmDeleteDialog(
-                                            title: 'Delete Emergency Contact',
-                                            message:
-                                                'Are you sure you want to delete "$name"?',
-                                            onConfirm: () async {
-                                              await _apiService
-                                                  .deleteEmergencyContact(
-                                                      contactId);
-                                              _refreshContacts();
-                                            },
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-
-                // 7. Health Insurance Management Section
-                FutureBuilder<Map<String, dynamic>?>(
-                  future: _insuranceFuture ??= _apiService.getInsurance(),
-                  builder: (context, snapshot) {
-                    final ins = snapshot.data;
-                    final bool hasIns = ins != null &&
-                        ins.isNotEmpty &&
-                        (ins['provider_name'] ?? '').toString().isNotEmpty;
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'HEALTH INSURANCE',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.2,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: () => _showAddOrEditInsuranceModal(
-                                  context,
-                                  existing: ins),
-                              icon: Icon(
-                                  hasIns ? Icons.edit_outlined : Icons.add,
-                                  size: 16,
-                                  color: const Color(0xFF0D9488)),
-                              label: Text(
-                                hasIns ? 'Edit Policy' : 'Add Insurance',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0D9488)),
-                              ),
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        if (snapshot.connectionState ==
-                                ConnectionState.waiting &&
-                            ins == null)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border:
-                                  Border.all(color: const Color(0xFFE2E8F0)),
-                            ),
-                            child: const Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Color(0xFF0D9488)),
-                              ),
-                            ),
-                          )
-                        else if (!hasIns)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border:
-                                  Border.all(color: const Color(0xFFE2E8F0)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.verified_user_outlined,
-                                    color: Color(0xFF94A3B8), size: 24),
-                                const SizedBox(width: 12),
-                                const Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'No health insurance added',
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                            color: Color(0xFF334155)),
-                                      ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        'Add your TPA policy & helpline for instant cashless claims in emergencies.',
-                                        style: TextStyle(
-                                            fontSize: 11,
-                                            color: Color(0xFF64748B)),
-                                      ),
-                                    ],
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(
+                                        color: Color(0xFF0D9488),
+                                        shape: BoxShape.circle),
                                   ),
-                                ),
-                                TextButton(
-                                  onPressed: () => _showAddOrEditInsuranceModal(
-                                      context,
-                                      existing: ins),
-                                  child: const Text('Add',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0D9488))),
-                                ),
-                              ],
-                            ),
-                          )
-                        else ...[
-                          Container(
-                            padding: const EdgeInsets.all(18),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
+                                  const SizedBox(width: 6),
+                                  const Text(
+                                    'Active',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF0D9488)),
+                                  ),
+                                ],
                               ),
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
+                              const SizedBox(height: 2),
+                              Text(
+                                'Hello, ${_getUserFirstName()}',
+                                style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F172A),
+                                    letterSpacing: -0.5),
+                              ),
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Profile verified & active',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFF94A3B8)),
+                              ),
+                            ],
+                          ),
+                          GestureDetector(
+                            onTap: _copyPranaId,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    pranaId,
+                                    style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Icon(Icons.copy_rounded,
+                                      size: 14, color: Color(0xFF64748B)),
+                                ],
+                              ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // 2. PRANA Digital ID & QR Card
+                      GestureDetector(
+                        onTap: () => widget.onNavigateTab?.call(2),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(22),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x1F0F172A),
+                                blurRadius: 18,
+                                offset: Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
+                                    const Row(
                                       children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(8),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF0D9488)
-                                                .withValues(alpha: 0.2),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(Icons.shield,
-                                              color: Color(0xFF2DD4BF),
-                                              size: 20),
-                                        ),
-                                        const SizedBox(width: 10),
+                                        Icon(Icons.health_and_safety,
+                                            color: Color(0xFF2DD4BF), size: 20),
+                                        SizedBox(width: 6),
                                         Text(
-                                          ins['provider_name'] ??
-                                              'Health Insurance',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 16,
+                                          'PRANA DIGITAL ID',
+                                          style: TextStyle(
+                                            color: Color(0xFF94A3B8),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 1.2,
                                           ),
                                         ),
                                       ],
                                     ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      (profile?['full_name'] ?? 'PRANA User')
+                                          .toString(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      pranaId,
+                                      style: const TextStyle(
+                                        color: Color(0xFF38BDF8),
+                                        fontFamily: 'monospace',
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 10, vertical: 4),
@@ -1918,152 +1491,907 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             .withValues(alpha: 0.25),
                                         borderRadius: BorderRadius.circular(20),
                                         border: Border.all(
-                                            color: const Color(0xFF2DD4BF)
-                                                .withValues(alpha: 0.4)),
+                                            color: const Color(0xFF14B8A6)),
                                       ),
                                       child: Text(
-                                        ins['coverage_type'] ?? 'Comprehensive',
+                                        'Blood Group: $bloodGroup',
                                         style: const TextStyle(
-                                            color: Color(0xFF2DD4BF),
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold),
+                                          color: Color(0xFF5EEAD4),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 16),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Text(
-                                            'POLICY NUMBER',
-                                            style: TextStyle(
-                                                color: Colors.white54,
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
-                                                letterSpacing: 0.8),
+                              ),
+                              const SizedBox(width: 16),
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: QrImageView(
+                                  data: 'PRANA_V2|PID:$pranaId|STATUS:ACTIVE',
+                                  version: QrVersions.auto,
+                                  size: 84.0,
+                                  backgroundColor: Colors.white,
+                                  errorStateBuilder: (ctx, err) =>
+                                      const SizedBox(
+                                    width: 84,
+                                    height: 84,
+                                    child: Icon(Icons.qr_code_2,
+                                        size: 56, color: Color(0xFF0F172A)),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+
+                      // 3. Emergency Health Overview Card (Dynamic Badges)
+                      GestureDetector(
+                        onTap: _showEmergencyPreviewModal,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: const [
+                              BoxShadow(
+                                  color: Color(0x04000000),
+                                  blurRadius: 10,
+                                  offset: Offset(0, 2)),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Emergency Profile Summary',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                          color: Color(0xFF0F172A))),
+                                  Text('Preview →',
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF0D9488))),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              _buildEmergencySummaryCard(
+                                  _dashboardData,
+                                  bloodGroup,
+                                  topAllergy,
+                                  medsCount,
+                                  conditionsCount),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 4. Dynamic Hint Card (Only rendered when profile incomplete)
+                      _buildDynamicHintCard(medsCount, conditionsCount),
+
+                      // 6. Adaptive Quick Actions (Horizontally Scrollable with peek hint)
+                      Text(
+                        'QUICK ACTIONS',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        childAspectRatio: 2.7,
+                        children: [
+                          _buildQuickActionButton(
+                            icon: Icons.warning_amber_rounded,
+                            label:
+                                (healthSummary?['allergies_count'] ?? 0) > 0 ||
+                                        profile?['no_known_allergies'] == true
+                                    ? 'Manage Allergies'
+                                    : 'Add Allergy',
+                            onTap: () {
+                              if (widget.onNavigateTab != null) {
+                                widget.onNavigateTab!(1,
+                                    subTabIndex: 1, openAddModal: false);
+                              }
+                            },
+                          ),
+                          _buildQuickActionButton(
+                            icon: Icons.medication_outlined,
+                            label: medsCount > 0 ? 'Manage Meds' : 'Add Med',
+                            onTap: () {
+                              if (widget.onNavigateTab != null) {
+                                widget.onNavigateTab!(1,
+                                    subTabIndex: 0, openAddModal: false);
+                              }
+                            },
+                          ),
+                          _buildQuickActionButton(
+                            icon: Icons.favorite_outline,
+                            label: 'Log Vitals',
+                            onTap: () {
+                              if (widget.onNavigateTab != null) {
+                                widget.onNavigateTab!(1,
+                                    subTabIndex: 3, openAddModal: false);
+                              }
+                            },
+                          ),
+                          _buildQuickActionButton(
+                            icon: Icons.assignment_outlined,
+                            label: conditionsCount > 0
+                                ? 'Manage Conditions'
+                                : 'Add Condition',
+                            onTap: () {
+                              if (widget.onNavigateTab != null) {
+                                widget.onNavigateTab!(1,
+                                    subTabIndex: 2, openAddModal: false);
+                              }
+                            },
+                          ),
+                        ],
+                      ), // 6. Emergency Contacts Management Section (Add, Edit, Delete - Max 3)
+                      FutureBuilder<List<dynamic>>(
+                        future: _contactsFuture ??=
+                            _apiService.getEmergencyContacts(),
+                        builder: (context, snapshot) {
+                          final contacts = snapshot.data ?? [];
+                          final bool limitReached = contacts.length >= 3;
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        'EMERGENCY CONTACTS',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 1.2,
+                                          color: Colors.grey.shade600,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: limitReached
+                                              ? const Color(0xFFFEF2F2)
+                                              : const Color(0xFFF1F5F9),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                              color: limitReached
+                                                  ? const Color(0xFFFCA5A5)
+                                                  : const Color(0xFFCBD5E1)),
+                                        ),
+                                        child: Text(
+                                          '${contacts.length}/3',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: limitReached
+                                                ? const Color(0xFFDC2626)
+                                                : const Color(0xFF475569),
                                           ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            ins['policy_number'] ?? 'N/A',
-                                            style: const TextStyle(
-                                                color: Colors.white,
-                                                fontFamily: 'monospace',
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 14),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  TextButton.icon(
+                                    onPressed: () {
+                                      if (limitReached) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                                'Maximum limit of 3 emergency contacts reached.'),
+                                            backgroundColor: Color(0xFFDC2626),
                                           ),
-                                        ],
+                                        );
+                                        return;
+                                      }
+                                      _showAddOrEditContactModal(context,
+                                          currentCount: contacts.length);
+                                    },
+                                    icon: Icon(Icons.add,
+                                        size: 16,
+                                        color: limitReached
+                                            ? Colors.grey
+                                            : const Color(0xFF0D9488)),
+                                    label: Text(
+                                      'Add Contact',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: limitReached
+                                            ? Colors.grey
+                                            : const Color(0xFF0D9488),
                                       ),
                                     ),
-                                    if ((ins['group_number'] ?? '')
-                                        .toString()
-                                        .isNotEmpty)
-                                      Expanded(
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              if (snapshot.connectionState ==
+                                      ConnectionState.waiting &&
+                                  contacts.isEmpty)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                        color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: const Center(
+                                    child: SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Color(0xFF0D9488)),
+                                    ),
+                                  ),
+                                )
+                              else if (contacts.isEmpty)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                        color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.contact_phone_outlined,
+                                          color: Color(0xFF94A3B8), size: 24),
+                                      const SizedBox(width: 12),
+                                      const Expanded(
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            const Text(
-                                              'GROUP / TPA ID',
-                                              style: TextStyle(
-                                                  color: Colors.white54,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
-                                                  letterSpacing: 0.8),
-                                            ),
-                                            const SizedBox(height: 2),
                                             Text(
-                                              ins['group_number'],
-                                              style: const TextStyle(
-                                                  color: Colors.white70,
-                                                  fontFamily: 'monospace',
-                                                  fontSize: 13),
+                                              'No emergency contacts added',
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 13,
+                                                  color: Color(0xFF334155)),
+                                            ),
+                                            SizedBox(height: 2),
+                                            Text(
+                                              'Add up to 3 trusted contacts to notify automatically in emergencies.',
+                                              style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: Color(0xFF64748B)),
                                             ),
                                           ],
                                         ),
                                       ),
-                                  ],
+                                      TextButton(
+                                        onPressed: () =>
+                                            _showAddOrEditContactModal(context,
+                                                currentCount: contacts.length),
+                                        child: const Text('Add',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF0D9488))),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                Column(
+                                  children: contacts.map((c) {
+                                    final String name =
+                                        c['name'] ?? 'Emergency Contact';
+                                    final String rel =
+                                        c['relationship'] ?? 'Family';
+                                    final String phone =
+                                        ApiService.cleanPhoneNumber(
+                                            c['phone'] ??
+                                                c['phone_number'] ??
+                                                '');
+                                    final String contactId =
+                                        c['id']?.toString() ?? '';
+
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 10),
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                            color: const Color(0xFFE2E8F0)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(10),
+                                            decoration: const BoxDecoration(
+                                              color: Color(0xFFCCFBF1),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(Icons.person,
+                                                color: Color(0xFF0D9488),
+                                                size: 20),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  name,
+                                                  style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      fontSize: 14,
+                                                      color: Color(0xFF0F172A)),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  phone.isNotEmpty
+                                                      ? '$rel • $phone'
+                                                      : rel,
+                                                  style: const TextStyle(
+                                                      fontSize: 12,
+                                                      color: Color(0xFF64748B)),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(
+                                                Icons.edit_outlined,
+                                                color: Color(0xFF0D9488),
+                                                size: 20),
+                                            onPressed: () =>
+                                                _showAddOrEditContactModal(
+                                                    context,
+                                                    contact: c,
+                                                    currentCount:
+                                                        contacts.length),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(
+                                                Icons.delete_outline_rounded,
+                                                color: Color(0xFFEF4444),
+                                                size: 20),
+                                            onPressed: () {
+                                              if (contactId.isNotEmpty) {
+                                                _confirmDeleteDialog(
+                                                  title:
+                                                      'Delete Emergency Contact',
+                                                  message:
+                                                      'Are you sure you want to delete "$name"?',
+                                                  onConfirm: () async {
+                                                    await _apiService
+                                                        .deleteEmergencyContact(
+                                                            contactId);
+                                                    _refreshContacts();
+                                                  },
+                                                );
+                                              }
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }).toList(),
                                 ),
-                                if ((ins['helpline_phone'] ?? '')
-                                    .toString()
-                                    .isNotEmpty) ...[
-                                  const SizedBox(height: 14),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 8),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(12),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 24),
+
+                      // 7. Health Insurance Management Section
+                      FutureBuilder<Map<String, dynamic>?>(
+                        future: _insuranceFuture ??= _apiService.getInsurance(),
+                        builder: (context, snapshot) {
+                          final ins = snapshot.data;
+                          final bool hasIns = ins != null &&
+                              ins.isNotEmpty &&
+                              (ins['provider_name'] ?? '')
+                                  .toString()
+                                  .isNotEmpty;
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'HEALTH INSURANCE',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1.2,
+                                      color: Colors.grey.shade600,
                                     ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.headset_mic_outlined,
-                                            color: Color(0xFF38BDF8), size: 16),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          '24/7 Helpline: ${ins['helpline_phone']}',
-                                          style: const TextStyle(
-                                              color: Color(0xFFE2E8F0),
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500),
-                                        ),
-                                      ],
+                                  ),
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        _showAddOrEditInsuranceModal(context,
+                                            existing: ins),
+                                    icon: Icon(
+                                        hasIns
+                                            ? Icons.edit_outlined
+                                            : Icons.add,
+                                        size: 16,
+                                        color: const Color(0xFF0D9488)),
+                                    label: Text(
+                                      hasIns ? 'Edit Policy' : 'Add Insurance',
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF0D9488)),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 10),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.edit_outlined,
-                                          color: Colors.white70, size: 18),
-                                      onPressed: () =>
-                                          _showAddOrEditInsuranceModal(context,
-                                              existing: ins),
+                              ),
+                              const SizedBox(height: 12),
+                              if (snapshot.connectionState ==
+                                      ConnectionState.waiting &&
+                                  ins == null)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                        color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: const Center(
+                                    child: SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Color(0xFF0D9488)),
                                     ),
-                                    IconButton(
-                                      icon: const Icon(
-                                          Icons.delete_outline_rounded,
-                                          color: Color(0xFFFCA5A5),
-                                          size: 18),
-                                      onPressed: () {
-                                        _confirmDeleteDialog(
-                                          title: 'Delete Insurance Policy',
-                                          message:
-                                              'Are you sure you want to remove your health insurance details?',
-                                          onConfirm: () async {
-                                            await _apiService.deleteInsurance();
-                                            _refreshInsurance();
-                                          },
-                                        );
-                                      },
+                                  ),
+                                )
+                              else if (!hasIns)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                        color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.verified_user_outlined,
+                                          color: Color(0xFF94A3B8), size: 24),
+                                      const SizedBox(width: 12),
+                                      const Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'No health insurance added',
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 13,
+                                                  color: Color(0xFF334155)),
+                                            ),
+                                            SizedBox(height: 2),
+                                            Text(
+                                              'Add your TPA policy & helpline for instant cashless claims in emergencies.',
+                                              style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: Color(0xFF64748B)),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () =>
+                                            _showAddOrEditInsuranceModal(
+                                                context,
+                                                existing: ins),
+                                        child: const Text('Add',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF0D9488))),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else ...[
+                                Container(
+                                  padding: const EdgeInsets.all(18),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFF0F172A),
+                                        Color(0xFF1E293B)
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
                                     ),
-                                  ],
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.08),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.all(8),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFF0D9488)
+                                                      .withValues(alpha: 0.2),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(Icons.shield,
+                                                    color: Color(0xFF2DD4BF),
+                                                    size: 20),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                ins['provider_name'] ??
+                                                    'Health Insurance',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 16,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 10, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF0D9488)
+                                                  .withValues(alpha: 0.25),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              border: Border.all(
+                                                  color: const Color(0xFF2DD4BF)
+                                                      .withValues(alpha: 0.4)),
+                                            ),
+                                            child: Text(
+                                              ins['coverage_type'] ??
+                                                  'Comprehensive',
+                                              style: const TextStyle(
+                                                  color: Color(0xFF2DD4BF),
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const Text(
+                                                  'POLICY NUMBER',
+                                                  style: TextStyle(
+                                                      color: Colors.white54,
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      letterSpacing: 0.8),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  ins['policy_number'] ?? 'N/A',
+                                                  style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontFamily: 'monospace',
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      fontSize: 14),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          if ((ins['group_number'] ?? '')
+                                              .toString()
+                                              .isNotEmpty)
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  const Text(
+                                                    'GROUP / TPA ID',
+                                                    style: TextStyle(
+                                                        color: Colors.white54,
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        letterSpacing: 0.8),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    ins['group_number'],
+                                                    style: const TextStyle(
+                                                        color: Colors.white70,
+                                                        fontFamily: 'monospace',
+                                                        fontSize: 13),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      if ((ins['helpline_phone'] ?? '')
+                                          .toString()
+                                          .isNotEmpty) ...[
+                                        const SizedBox(height: 14),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.08),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                  Icons.headset_mic_outlined,
+                                                  color: Color(0xFF38BDF8),
+                                                  size: 16),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                '24/7 Helpline: ${ins['helpline_phone']}',
+                                                style: const TextStyle(
+                                                    color: Color(0xFFE2E8F0),
+                                                    fontSize: 12,
+                                                    fontWeight:
+                                                        FontWeight.w500),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 10),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        children: [
+                                          IconButton(
+                                            icon: const Icon(
+                                                Icons.edit_outlined,
+                                                color: Colors.white70,
+                                                size: 18),
+                                            onPressed: () =>
+                                                _showAddOrEditInsuranceModal(
+                                                    context,
+                                                    existing: ins),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(
+                                                Icons.delete_outline_rounded,
+                                                color: Color(0xFFFCA5A5),
+                                                size: 18),
+                                            onPressed: () {
+                                              _confirmDeleteDialog(
+                                                title:
+                                                    'Delete Insurance Policy',
+                                                message:
+                                                    'Are you sure you want to remove your health insurance details?',
+                                                onConfirm: () async {
+                                                  await _apiService
+                                                      .deleteInsurance();
+                                                  _refreshInsurance();
+                                                },
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 24),
+
+                      // 8. Recent Scan History
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'RECENT SCAN HISTORY',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.1,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () => widget.onNavigateTab?.call(2),
+                            child: const Text(
+                              'View Card',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF0D9488),
+                              ),
                             ),
                           ),
                         ],
-                      ],
-                    );
-                  },
+                      ),
+                      const SizedBox(height: 10),
+                      Builder(
+                        builder: (context) {
+                          final scans = (_dashboardData?['recent_scans']
+                                  as List<dynamic>?) ??
+                              [];
+                          if (scans.isEmpty) {
+                            return Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(18),
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(Icons.qr_code_scanner_rounded,
+                                      color: Color(0xFF94A3B8), size: 22),
+                                  SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      'No QR scans recorded yet',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Color(0xFF64748B),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border:
+                                  Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: Column(
+                              children: scans.take(3).map((scan) {
+                                final map =
+                                    scan is Map ? scan : <String, dynamic>{};
+                                final scanner = (map['scanner_name'] ??
+                                        map['responder_name'] ??
+                                        'PRANA Responder')
+                                    .toString();
+                                final time = (map['scanned_at'] ??
+                                        map['created_at'] ??
+                                        '')
+                                    .toString();
+                                return ListTile(
+                                  dense: true,
+                                  leading: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFF0FDFA),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                        Icons.verified_user_outlined,
+                                        color: Color(0xFF0D9488),
+                                        size: 18),
+                                  ),
+                                  title: Text(
+                                    scanner,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  subtitle: time.isNotEmpty
+                                      ? Text(
+                                          time,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        )
+                                      : null,
+                                );
+                              }).toList(),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 20),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
-        ),
-      ],
-    ),
-  ),
-);
+      ),
+    );
   }
 
   Widget _buildSyncBanner() {
@@ -2074,9 +2402,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final textColor = _syncState == SyncState.offline
         ? const Color(0xFF92400E)
         : const Color(0xFF1E40AF);
-    final icon = _syncState == SyncState.offline
-        ? Icons.wifi_off
-        : Icons.sync;
+    final icon = _syncState == SyncState.offline ? Icons.wifi_off : Icons.sync;
     final text = _syncState == SyncState.offline
         ? '📴 Offline — changes saved locally'
         : _pendingCount > 0
@@ -2093,14 +2419,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Expanded(
             child: Text(
               text,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: textColor),
+              style: TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w500, color: textColor),
             ),
           ),
           if (_syncState != SyncState.offline)
             SizedBox(
               width: 14,
               height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2, color: textColor),
+              child:
+                  CircularProgressIndicator(strokeWidth: 2, color: textColor),
             ),
         ],
       ),
@@ -2112,32 +2440,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required String label,
     required VoidCallback onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 16.0),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Column(
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(8),
               decoration: const BoxDecoration(
                 color: Color(0xFFF1F5F9),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: const Color(0xFF0F172A), size: 20),
+              child: Icon(icon, color: const Color(0xFF0F172A), size: 18),
             ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: 70,
+            const SizedBox(width: 10),
+            Expanded(
               child: Text(
                 label,
-                textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF334155)),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF334155),
+                ),
               ),
             ),
           ],
