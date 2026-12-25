@@ -32,7 +32,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       // Always fetch fresh data from server to reflect latest edits
       final direct = await _apiService.getProfile();
-      final directProf = (direct['profile'] ?? direct['data']) as Map<String, dynamic>?;
+      final directProf =
+          (direct['profile'] ?? direct['data']) as Map<String, dynamic>?;
       if (directProf != null && mounted) {
         _applyProfileData(directProf);
       }
@@ -72,14 +73,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _applyProfileData(Map<String, dynamic> profile) {
     setState(() {
-      if (profile['full_name'] != null && profile['full_name'].toString().trim().isNotEmpty && profile['full_name'].toString().trim() != 'undefined') {
+      if (profile['full_name'] != null &&
+          profile['full_name'].toString().trim().isNotEmpty &&
+          profile['full_name'].toString().trim() != 'undefined') {
         _userName = profile['full_name'].toString().trim();
       }
-      if (profile['blood_group'] != null && profile['blood_group'].toString().trim().isNotEmpty && profile['blood_group'].toString().trim() != 'undefined') {
+      if (profile['blood_group'] != null &&
+          profile['blood_group'].toString().trim().isNotEmpty &&
+          profile['blood_group'].toString().trim() != 'undefined') {
         _bloodGroup = profile['blood_group'].toString().trim();
       }
-      if (profile['date_of_birth'] != null && profile['date_of_birth'].toString().trim().isNotEmpty && profile['date_of_birth'].toString().trim() != 'undefined') {
-        final rawDob = profile['date_of_birth'].toString().trim().split('T').first;
+      if (profile['date_of_birth'] != null &&
+          profile['date_of_birth'].toString().trim().isNotEmpty &&
+          profile['date_of_birth'].toString().trim() != 'undefined') {
+        final rawDob =
+            profile['date_of_birth'].toString().trim().split('T').first;
         final parts = rawDob.split('-');
         if (parts.length == 3) {
           _dob = '${parts[2]}/${parts[1]}/${parts[0]}';
@@ -87,9 +95,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _dob = rawDob;
         }
       }
-      if (profile['gender'] != null && profile['gender'].toString().trim().isNotEmpty && profile['gender'].toString().trim() != 'undefined') {
+      if (profile['gender'] != null &&
+          profile['gender'].toString().trim().isNotEmpty &&
+          profile['gender'].toString().trim() != 'undefined') {
         final g = profile['gender'].toString().trim().toUpperCase();
-        _gender = (g == 'M' || g == 'MALE') ? 'Male' : ((g == 'F' || g == 'FEMALE') ? 'Female' : g);
+        _gender = (g == 'M' || g == 'MALE')
+            ? 'Male'
+            : ((g == 'F' || g == 'FEMALE') ? 'Female' : g);
       }
       final wVal = profile['weight_kg'] ?? profile['weight'];
       if (wVal != null) {
@@ -105,12 +117,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _height = parsedH % 1 == 0 ? '${parsedH.toInt()} cm' : '$parsedH cm';
         }
       }
-      if (profile['avatar_url'] != null && profile['avatar_url'].toString().trim().isNotEmpty && profile['avatar_url'].toString().trim() != 'undefined') {
+      if (profile['avatar_url'] != null &&
+          profile['avatar_url'].toString().trim().isNotEmpty &&
+          profile['avatar_url'].toString().trim() != 'undefined') {
         _avatarUrl = profile['avatar_url'].toString().trim();
       }
     });
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +141,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // Profile Card
             Container(
               padding: const EdgeInsets.all(16),
@@ -173,21 +185,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(_userName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                            Text(_userName,
+                                style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF0F172A))),
                             const SizedBox(height: 2),
-                            Text('$_gender • $_dob', style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+                            Text('$_gender • $_dob',
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF64748B),
+                                    fontWeight: FontWeight.w500)),
                           ],
                         ),
                       ),
                       GestureDetector(
                         onTap: _openEditProfile,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
                             color: theme.primaryColor.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Text('Edit Profile >', style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.bold, fontSize: 12)),
+                          child: Text('Edit Profile >',
+                              style: TextStyle(
+                                  color: theme.primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12)),
                         ),
                       ),
                     ],
@@ -198,9 +223,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _buildProfileDetailItem('Blood Group', _bloodGroup, Icons.water_drop_outlined, Colors.red),
-                      _buildProfileDetailItem('Weight', _weight, Icons.monitor_weight_outlined, Colors.teal),
-                      _buildProfileDetailItem('Height', _height, Icons.height_outlined, Colors.indigo),
+                      _buildProfileDetailItem('Blood Group', _bloodGroup,
+                          Icons.water_drop_outlined, Colors.red),
+                      _buildProfileDetailItem('Weight', _weight,
+                          Icons.monitor_weight_outlined, Colors.teal),
+                      _buildProfileDetailItem('Height', _height,
+                          Icons.height_outlined, Colors.indigo),
                     ],
                   ),
                 ],
@@ -208,10 +236,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 28),
 
-
-
             // Data & Privacy
-            Text('DATA & PRIVACY', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: Colors.grey.shade600)),
+            Text('DATA & PRIVACY',
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                    color: Colors.grey.shade600)),
             const SizedBox(height: 12),
             Container(
               decoration: BoxDecoration(
@@ -225,23 +256,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     const ListTile(
-                      leading: Icon(Icons.verified_user_outlined, color: Colors.green),
+                      leading: Icon(Icons.verified_user_outlined,
+                          color: Colors.green),
                       title: Text('Encryption Status'),
                       subtitle: Text('Active (End-to-End Encrypted)'),
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.download_outlined, color: Color(0xFF0284C7)),
-                      title: const Text('Export My Data'),
-                      subtitle: const Text('Download FHIR JSON Format'),
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Exporting FHIR JSON data...')));
-                      },
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.delete_outline, color: Colors.red),
-                      title: const Text('Delete Account', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                      leading:
+                          const Icon(Icons.delete_outline, color: Colors.red),
+                      title: const Text('Delete Account',
+                          style: TextStyle(
+                              color: Colors.red, fontWeight: FontWeight.bold)),
                       onTap: () {},
                     ),
                   ],
@@ -263,11 +289,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFEF2F2),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.logout_rounded, color: Color(0xFFDC2626), size: 20),
+                    child: const Icon(Icons.logout_rounded,
+                        color: Color(0xFFDC2626), size: 20),
                   ),
                   title: const Text(
                     'Log Out',
@@ -281,17 +308,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'Safely clear local session and encrypted cache',
                     style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
                   ),
-                  trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                  trailing: const Icon(Icons.chevron_right_rounded,
+                      color: Color(0xFF94A3B8)),
                   onTap: _showLogoutConfirmationDialog,
                 ),
               ),
             ),
             const SizedBox(height: 28),
 
-
             const SizedBox(height: 32),
             const Center(
-              child: Text('PRANA Health App v1.0.0+1', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+              child: Text('PRANA Health App v1.0.0+1',
+                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
             ),
             const SizedBox(height: 24),
           ],
@@ -300,7 +328,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildProfileDetailItem(String label, String value, IconData icon, Color color) {
+  Widget _buildProfileDetailItem(
+      String label, String value, IconData icon, Color color) {
     return Column(
       children: [
         Row(
@@ -308,11 +337,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             Icon(icon, size: 14, color: color),
             const SizedBox(width: 4),
-            Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w500)),
           ],
         ),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+        Text(value,
+            style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF0F172A))),
       ],
     );
   }
@@ -331,7 +368,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 color: Color(0xFFFEF2F2),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.logout_rounded, color: Color(0xFFDC2626), size: 22),
+              child: const Icon(Icons.logout_rounded,
+                  color: Color(0xFFDC2626), size: 22),
             ),
             const SizedBox(width: 12),
             const Text(
@@ -351,31 +389,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+            child: const Text('Cancel',
+                style: TextStyle(
+                    color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             ),
             onPressed: () async {
               Navigator.pop(ctx);
               await StorageService().clearAll();
+              HealthCacheManager.invalidate();
               try {
-                await dbService.clearProfileData('');
+                await dbService.clearAllData();
               } catch (_) {}
               if (!mounted) return;
               Navigator.pushAndRemoveUntil(
                 context,
-                MaterialPageRoute(builder: (context) => const OnboardingScreen()),
+                MaterialPageRoute(
+                    builder: (context) => const OnboardingScreen()),
                 (route) => false,
               );
             },
             child: const Text(
               'Log Out',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+              style:
+                  TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
             ),
           ),
         ],

@@ -699,132 +699,6 @@ class _MyCardScreenState extends State<MyCardScreen> {
     );
   }
 
-  void _showShareOptionsModal(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      backgroundColor: Colors.white,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Share Emergency Card',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A)),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Select how you would like to share your emergency medical details.',
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
-            ),
-            const SizedBox(height: 20),
-            ListTile(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-              tileColor: const Color(0xFFF8FAFC),
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child:
-                    const Icon(Icons.image_outlined, color: Color(0xFF16A34A)),
-              ),
-              title: const Text('Share as Image',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              subtitle: const Text(
-                  'Generates card PNG for WhatsApp or printing',
-                  style: TextStyle(fontSize: 12)),
-              onTap: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text(
-                          'Card image PNG generated & ready to share via WhatsApp!')),
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            ListTile(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-              tileColor: const Color(0xFFF8FAFC),
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE0F2FE),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.link_rounded, color: Color(0xFF0284C7)),
-              ),
-              title: const Text('Share Link',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              subtitle: Text('Sends prana.emergency/id/$_pranaId to family',
-                  style: const TextStyle(fontSize: 12)),
-              onTap: () {
-                final link = 'prana.emergency/id/$_pranaId';
-                Clipboard.setData(ClipboardData(text: link));
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                      content: Text(
-                          'Emergency link ($link) copied to share with family!')),
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            ListTile(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-              tileColor: const Color(0xFFF8FAFC),
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF3E8FF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child:
-                    const Icon(Icons.print_outlined, color: Color(0xFF9333EA)),
-              ),
-              title: const Text('Print at Home',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              subtitle: const Text('Generates PDF A4 layout with cut-lines',
-                  style: TextStyle(fontSize: 12)),
-              onTap: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text(
-                          'Printable PDF A4 with cut-lines generated successfully!')),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showOrderCardModal(BuildContext context) {
     String paymentMethod = 'UPI';
     bool orderPlaced = false;
@@ -1245,6 +1119,7 @@ class _MyCardScreenState extends State<MyCardScreen> {
               // Digital Card Preview (Active Card or Suspended State)
               if (!_cardStatusKnown || _cardActive)
                 Container(
+                  key: const ValueKey('active_prana_card'),
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -1489,6 +1364,7 @@ class _MyCardScreenState extends State<MyCardScreen> {
                 )
               else
                 Container(
+                  key: const ValueKey('suspended_prana_card'),
                   width: double.infinity,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -1601,30 +1477,6 @@ class _MyCardScreenState extends State<MyCardScreen> {
               // Card Action Buttons
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(
-                            color: Color(0xFFCBD5E1), width: 1.5),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                      onPressed: () => _showShareOptionsModal(context),
-                      icon: const Icon(Icons.share_outlined,
-                          size: 18, color: Color(0xFF334155)),
-                      label: const Text(
-                        'Share Card',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF334155)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(

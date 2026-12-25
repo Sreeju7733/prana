@@ -124,7 +124,7 @@ class _OtpScreenState extends State<OtpScreen> {
       HealthCacheManager.invalidate();
 
       // Immediately pull fresh clinical history from server into local DB
-      syncService.syncNow().catchError((_) {});
+      await syncService.syncNow().catchError((_) {});
 
       final userObj = response['user'];
       final String? name = userObj != null ? userObj['full_name']?.toString().trim() : null;

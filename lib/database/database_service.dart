@@ -331,6 +331,18 @@ class DatabaseService {
     await (_db.delete(_db.profile)..where((t) => t.uuid.equals(profileUuid))).go();
   }
 
+  /// Clear all local tables on logout
+  Future<void> clearAllData() async {
+    await _db.delete(_db.allergies).go();
+    await _db.delete(_db.medications).go();
+    await _db.delete(_db.conditions).go();
+    await _db.delete(_db.notes).go();
+    await _db.delete(_db.emergencyContacts).go();
+    await _db.delete(_db.cachedQr).go();
+    await _db.delete(_db.profile).go();
+    await _db.delete(_db.outbox).go();
+  }
+
   // ---------- Outbox methods ----------
 
   /// Get all pending outbox entries
